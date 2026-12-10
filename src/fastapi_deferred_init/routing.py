@@ -4,7 +4,13 @@ from enum import Enum, IntEnum
 from functools import cached_property
 from typing import Any, cast
 
+from fastapi._body_limit import (
+    get_body_size_limit,
+    validate_max_body_size,
+    wrap_app_with_body_limit,
+)
 from fastapi._compat import ModelField, lenient_issubclass
+from fastapi._form_limits import _FormLimits, _validate_form_limits
 from fastapi.datastructures import Default, DefaultPlaceholder
 from fastapi.dependencies.models import Dependant
 from fastapi.dependencies.utils import (
@@ -58,7 +64,7 @@ def _populate_api_route_state(
     response_model: Any = Default(None),  # noqa: B008
     status_code: int | None = None,
     tags: list[str | Enum] | None = None,
-    dependencies: Sequence[params.Depends] | None = None,
+    dependencies: Sequence[params.Dependency] | None = None,
     summary: str | None = None,
     description: str | None = None,
     response_description: str = "Successful Response",
@@ -83,6 +89,7 @@ def _populate_api_route_state(
     ),
     strict_content_type: bool | DefaultPlaceholder = Default(True),  # noqa: B008
     stream_item_type: Any | None = None,
+    max_body_size: int | None = None,
 ) -> None:
     route.path = path
     route.endpoint = endpoint
@@ -105,6 +112,8 @@ def _populate_api_route_state(
     route.openapi_extra = openapi_extra
     route.generate_unique_id_function = generate_unique_id_function
     route.strict_content_type = strict_content_type
+    validate_max_body_size(max_body_size)
+    route.max_body_size = max_body_size
     route.tags = tags or []
     route.responses = responses or {}
     route.name = routing.get_name(endpoint) if name is None else name
@@ -287,15 +296,23 @@ def _populate_api_route_state(
 
 class DeferringAPIRoute(routing.APIRoute):
     def __init__(
-        self, path: str, endpoint: Callable[..., Any], *args, **kwargs
+        self,
+        path: str,
+        endpoint: Callable[..., Any],
+        *args,
+        form_limits: _FormLimits | None = None,
+        **kwargs,
     ) -> None:
+        self.form_limits = _validate_form_limits(form_limits)
         _populate_api_route_state(
             cast(routing._APIRouteLike, self), path, endpoint, *args, **kwargs
         )
 
     @cached_property
     def app(self):
-        return routing.request_response(self.get_route_handler())
+        return wrap_app_with_body_limit(
+            routing.request_response(self.get_route_handler()), self.max_body_size
+        )
 
 
 class DeferringAPIRouter(routing.APIRouter):
@@ -360,6 +377,9 @@ def _from_api_route_deferred(
             include_context.strict_content_type,
         ),
         stream_item_type=route.stream_item_type,
+        max_body_size=get_body_size_limit(
+            route.max_body_size, include_context.max_body_size
+        ),
     )
 
     def _app(self: Any) -> Any:
@@ -375,7 +395,9 @@ def _from_api_route_deferred(
                 context_var.reset(token)
         else:
             handler = self.original_route.get_route_handler()
-        return routing.request_response(handler)
+        return wrap_app_with_body_limit(
+            routing.request_response(handler), self.max_body_size
+        )
 
     _add_cache_attribute(context, "app", _app)
     return context
