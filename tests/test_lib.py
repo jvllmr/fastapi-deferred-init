@@ -11,7 +11,7 @@ from fastapi_deferred_init.routing import (
 )
 
 from .data.gen_code_ast import create_code
-from .helpers import apply_monkeypatch, import_via_file_path, load_code
+from .helpers import apply_monkeypatch, load_code, run_fastapi_test_module
 
 
 def skip_test(use_lib: bool):
@@ -85,41 +85,38 @@ def test_with_pydantic_model(use_lib: bool, monkeypatch):
 
 def test_fastapi_openapi_schema(monkeypatch):
     apply_monkeypatch(monkeypatch)
-
-    import_via_file_path(
+    run_fastapi_test_module(
         "fastapi_clone.tests.test_additional_properties",
         "fastapi/tests/test_additional_properties.py",
+        only=["test_openapi_schema"],
     )
-
-    import_via_file_path(
+    run_fastapi_test_module(
         "fastapi_clone.tests.test_openapi_examples",
         "fastapi/tests/test_openapi_examples.py",
+        only=["test_openapi_schema"],
     )
-
-    from fastapi_clone.tests.test_additional_properties import (  # type: ignore
-        test_openapi_schema as fastapi_test_openapi_schema_additional,
-    )
-    from fastapi_clone.tests.test_openapi_examples import (  # type: ignore
-        test_openapi_schema as fastapi_test_openapi_schema,
-    )
-
-    fastapi_test_openapi_schema()
-    fastapi_test_openapi_schema_additional()
 
 
 def test_fastapi_sse(monkeypatch):
     apply_monkeypatch(monkeypatch)
-    import_via_file_path(
+    run_fastapi_test_module(
         "fastapi_clone.tests.test_sse",
         "fastapi/tests/test_sse.py",
+        only=["test_raw_data_sent_without_json_encoding"],
     )
 
-    from fastapi_clone.tests.test_sse import (  # ty: ignore[unresolved-import]
-        client_fixture as fastapi_client_fixture,
-    )
-    from fastapi_clone.tests.test_sse import (  # type: ignore
-        test_raw_data_sent_without_json_encoding as fastapi_test_raw_data_sent_without_json_encoding,
+
+def test_fastapi_form_limits(monkeypatch):
+    apply_monkeypatch(monkeypatch)
+    run_fastapi_test_module(
+        "fastapi_clone.tests.test_form_limits",
+        "fastapi/tests/test_form_limits.py",
     )
 
-    for client in fastapi_client_fixture.__wrapped__():
-        fastapi_test_raw_data_sent_without_json_encoding(client)
+
+def test_fastapi_request_body_limits(monkeypatch):
+    apply_monkeypatch(monkeypatch)
+    run_fastapi_test_module(
+        "fastapi_clone.tests.test_request_body_limits",
+        "fastapi/tests/test_request_body_limits.py",
+    )
