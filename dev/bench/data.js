@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1794194466594,
+  "lastUpdate": 1796932917006,
   "repoUrl": "https://github.com/jvllmr/fastapi-deferred-init",
   "entries": {
     "Benchmark": [
@@ -5083,6 +5083,44 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 2.7709037217577017",
             "extra": "mean: 13.681151212999996 sec\nrounds: 5"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jan@vllmr.dev",
+            "name": "Jan Vollmer",
+            "username": "jvllmr"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "6447379db303527901b8b1d6c8d73774a518bd2c",
+          "message": "fix: compatibility with fastapi 0.167.0 (#126)",
+          "timestamp": "2026-12-10T19:57:08Z",
+          "tree_id": "98ceaed5078d0e24726bdbde81a131da1cc34eb4",
+          "url": "https://github.com/jvllmr/fastapi-deferred-init/commit/6447379db303527901b8b1d6c8d73774a518bd2c"
+        },
+        "date": 1796932916630,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/test_lib.py::test_basic[True]",
+            "value": 5.826762779429431,
+            "unit": "iter/sec",
+            "range": "stddev: 0.03172033384820671",
+            "extra": "mean: 171.62188300000128 msec\nrounds: 7"
+          },
+          {
+            "name": "tests/test_lib.py::test_basic[False]",
+            "value": 0.061376952706737674,
+            "unit": "iter/sec",
+            "range": "stddev: 6.487128886044193",
+            "extra": "mean: 16.29276065199999 sec\nrounds: 5"
           }
         ]
       }
